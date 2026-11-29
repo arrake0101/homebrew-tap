@@ -40,9 +40,10 @@ brew uninstall --zap --cask mailchat
 
 ## 已收录应用
 
-| Cask | 说明 | 安装命令 |
+| Formula / Cask | 说明 | 安装命令 |
 | :--- | :--- | :--- |
 | [**mailchat**](https://github.com/arrake0101/mailchat) | 把标准邮箱做成现代即时通讯桌面客户端（标准 IMAP/SMTP 单聊与跨服全员群聊 + Agent 声明式 `config.toml`） | `brew install --cask arrake0101/tap/mailchat` |
+| [**spec**](https://github.com/arrake0101/spec) | 面向 AI 编程（Antigravity / Claude Code / Codex / pi）的可执行需求规范工作流、CLI 与可视化工作台（支持 macOS & Linux） | `brew install arrake0101/tap/spec` |
 
 ## 自动追更机制
 
