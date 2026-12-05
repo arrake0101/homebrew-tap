@@ -1,0 +1,103 @@
+name: Sync RouteHelm Cask
+
+on:
+  schedule:
+    - cron: "20 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-routehelm
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: Auto-update RouteHelm Homebrew Cask
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check latest RouteHelm release & update Casks/routehelm.rb
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="$(gh release view --repo arrake0101/routehelm --json tagName --jq '.tagName')"
+          VERSION="${TAG#v}"
+
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          gh release download "$TAG" \
+            --repo arrake0101/routehelm \
+            --pattern "SHA256SUMS.txt" \
+            --dir "$TMP_DIR" \
+            --clobber
+
+          ARM_SHA="$(awk -v f="RouteHelm_${VERSION}_aarch64.dmg" '$2 == f || $2 == "*"f { print tolower($1) }' "$TMP_DIR/SHA256SUMS.txt" | head -n1)"
+          INTEL_SHA="$(awk -v f="RouteHelm_${VERSION}_x64.dmg" '$2 == f || $2 == "*"f { print tolower($1) }' "$TMP_DIR/SHA256SUMS.txt" | head -n1)"
+
+          if [[ ! "$ARM_SHA" =~ ^[0-9a-f]{64}$ ]] || [[ ! "$INTEL_SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Valid DMG SHA256 hashes not found in SHA256SUMS.txt for version $VERSION (arm='$ARM_SHA', intel='$INTEL_SHA')" >&2
+            exit 1
+          fi
+
+          export VERSION ARM_SHA INTEL_SHA
+          python3 - <<'PY'
+          import os, textwrap
+
+          ver = os.environ["VERSION"]
+          h_arm = os.environ["ARM_SHA"]
+          h_x64 = os.environ["INTEL_SHA"]
+
+          cask = textwrap.dedent(f"""\
+              cask "routehelm" do
+                version "{ver}"
+
+                on_arm do
+                  sha256 "{h_arm}"
+                  url "https://github.com/arrake0101/routehelm/releases/download/v#{{version}}/RouteHelm_#{{version}}_aarch64.dmg"
+                end
+                on_intel do
+                  sha256 "{h_x64}"
+                  url "https://github.com/arrake0101/routehelm/releases/download/v#{{version}}/RouteHelm_#{{version}}_x64.dmg"
+                end
+
+                name "RouteHelm"
+                desc "Cross-platform desktop host operations workbench, folder-as-flow orchestrator, and zero-trust AI ops assistant"
+                homepage "https://github.com/arrake0101/routehelm"
+
+                app "RouteHelm.app"
+
+                postflight do
+                  system_command "/usr/bin/xattr",
+                                 args: ["-cr", "#{{appdir}}/RouteHelm.app"],
+                                 sudo: false
+                end
+
+                zap trash: [
+                  "~/Library/Application Support/io.routehelm.desktop",
+                  "~/Library/Application Support/RouteHelm",
+                  "~/Library/Caches/io.routehelm.desktop",
+                  "~/Library/Caches/RouteHelm",
+                  "~/Library/Preferences/io.routehelm.desktop.plist",
+                ]
+              end
+          """)
+          with open("Casks/routehelm.rb", "w", encoding="utf-8", newline="\n") as f:
+              f.write(cask)
+          PY
+
+          if git diff --quiet Casks/routehelm.rb; then
+            echo "Casks/routehelm.rb is already up to date (${VERSION})."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/routehelm.rb
+          git commit -m "chore(cask): bump routehelm to ${VERSION}"
+          git pull --rebase origin main
+          git push origin main
