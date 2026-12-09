@@ -11,7 +11,7 @@ cask "routehelm" do
   end
 
   name "RouteHelm"
-  desc "Cross-platform desktop host operations workbench, folder-as-flow orchestrator, and zero-trust AI ops assistant"
+  desc "AI-native local-first desktop app for the full VPS-to-proxy lifecycle"
   homepage "https://github.com/arrake0101/routehelm"
 
   app "RouteHelm.app"
