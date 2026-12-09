@@ -1,12 +1,12 @@
 cask "routehelm" do
-  version "1.2.0"
+  version "1.4.0"
 
   on_arm do
-    sha256 "4e846483da51bdcccf658d23b2d10a2059b686282c27a478a257e5ab2a9b50b0"
+    sha256 "98ee605336862b98b9648640748c2c06624ee976d711c6d8630168b4f16b382e"
     url "https://github.com/arrake0101/routehelm/releases/download/v#{version}/RouteHelm_#{version}_aarch64.dmg"
   end
   on_intel do
-    sha256 "c0f36cd9e742236ec9ccd16c3f64fa8cefe50c8906c5ea9e41247dbad90458df"
+    sha256 "4d2f1a3f36b31703ec2829245c1834d2b2a713ae263c91d085efaed049c20ceb"
     url "https://github.com/arrake0101/routehelm/releases/download/v#{version}/RouteHelm_#{version}_x64.dmg"
   end
 
