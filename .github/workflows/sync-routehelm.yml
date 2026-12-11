@@ -77,6 +77,13 @@ jobs:
                                  sudo: false
                 end
 
+                caveats <<~EOS
+                  Installs the default Slim build (SSH/SFTP/Monitoring/Flows/AI work offline).
+                  Official sing-box is downloaded and SHA-256 verified on demand when you first
+                  use Local Proxy or Speedtest. For offline/air-gapped installs, download the
+                  -full.dmg package from GitHub Releases.
+                EOS
+
                 zap trash: [
                   "~/Library/Application Support/io.routehelm.desktop",
                   "~/Library/Application Support/RouteHelm",
